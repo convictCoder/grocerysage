@@ -4,11 +4,22 @@ export type MembershipCategory =
   | "delivery_plan"
   | "other";
 
+export type DealSource = "kroger_api" | "manual" | "seed";
+
 export interface HouseholdSummary {
   id: number;
   name: string;
   role: "owner" | "admin" | "member";
   defaultListId: number;
+}
+
+export interface StoreOption {
+  id: string;
+  slug: string;
+  name: string;
+  category: MembershipCategory;
+  retailerKey: string;
+  requiresMembership: boolean;
 }
 
 export interface Membership {
@@ -66,20 +77,39 @@ export interface UpdateShoppingItemInput {
 }
 
 export interface Deal {
+  id: string;
+  storeId: string;
   item: string;
   store: string;
   price: number;
   regularPrice?: number;
   unit: string;
   savings: string;
+  source: DealSource;
+  zipCode?: string;
+  syncedAt: string;
+  isEditable: boolean;
   requiresMembership: boolean;
   membershipUnlocked: boolean;
   matchedMembershipStore?: string;
   memberBenefit?: string;
+  matchesShoppingList: boolean;
+}
+
+export interface CreateDealInput {
+  storeId: string;
+  itemName: string;
+  price: number;
+  regularPrice?: number;
+  unit?: string;
+  requiresMembership?: boolean;
+  memberBenefit?: string;
+  zipCode?: string;
 }
 
 export interface DealsResponse {
   deals: Deal[];
+  stores: StoreOption[];
   activeMemberships: Array<{
     id: string;
     storeName: string;
@@ -88,6 +118,14 @@ export interface DealsResponse {
   }>;
   unlockedCount: number;
   lockedClubCount: number;
+  krogerConfigured: boolean;
+}
+
+export interface SyncDealsResponse {
+  provider: string;
+  locationLabel?: string;
+  syncedCount: number;
+  termsSearched: string[];
 }
 
 export interface Meal {

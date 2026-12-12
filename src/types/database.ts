@@ -12,6 +12,84 @@ export type Database = {
   };
   public: {
     Tables: {
+      deals: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          external_id: string | null;
+          household_id: number | null;
+          id: number;
+          item_name: string;
+          member_benefit: string;
+          price: number;
+          regular_price: number | null;
+          requires_membership: boolean;
+          savings_label: string;
+          source: string;
+          store_id: number;
+          synced_at: string;
+          unit: string;
+          updated_at: string;
+          valid_until: string | null;
+          zip_code: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          external_id?: string | null;
+          household_id?: number | null;
+          id?: never;
+          item_name: string;
+          member_benefit?: string;
+          price: number;
+          regular_price?: number | null;
+          requires_membership?: boolean;
+          savings_label?: string;
+          source?: string;
+          store_id: number;
+          synced_at?: string;
+          unit?: string;
+          updated_at?: string;
+          valid_until?: string | null;
+          zip_code?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          external_id?: string | null;
+          household_id?: number | null;
+          id?: never;
+          item_name?: string;
+          member_benefit?: string;
+          price?: number;
+          regular_price?: number | null;
+          requires_membership?: boolean;
+          savings_label?: string;
+          source?: string;
+          store_id?: number;
+          synced_at?: string;
+          unit?: string;
+          updated_at?: string;
+          valid_until?: string | null;
+          zip_code?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "deals_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "deals_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       household_members: {
         Row: {
           created_at: string;
@@ -117,6 +195,64 @@ export type Database = {
             columns: ["household_id"];
             isOneToOne: false;
             referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      price_history: {
+        Row: {
+          deal_id: number | null;
+          household_id: number;
+          id: number;
+          item_name: string;
+          observed_at: string;
+          price: number;
+          regular_price: number | null;
+          source: string;
+          store_id: number;
+        };
+        Insert: {
+          deal_id?: number | null;
+          household_id: number;
+          id?: never;
+          item_name: string;
+          observed_at?: string;
+          price: number;
+          regular_price?: number | null;
+          source?: string;
+          store_id: number;
+        };
+        Update: {
+          deal_id?: number | null;
+          household_id?: number;
+          id?: never;
+          item_name?: string;
+          observed_at?: string;
+          price?: number;
+          regular_price?: number | null;
+          source?: string;
+          store_id?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "price_history_deal_id_fkey";
+            columns: ["deal_id"];
+            isOneToOne: false;
+            referencedRelation: "deals";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "price_history_household_id_fkey";
+            columns: ["household_id"];
+            isOneToOne: false;
+            referencedRelation: "households";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "price_history_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
             referencedColumns: ["id"];
           },
         ];
@@ -236,6 +372,36 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      stores: {
+        Row: {
+          category: string;
+          created_at: string;
+          id: number;
+          name: string;
+          requires_membership: boolean;
+          retailer_key: string;
+          slug: string;
+        };
+        Insert: {
+          category?: string;
+          created_at?: string;
+          id?: never;
+          name: string;
+          requires_membership?: boolean;
+          retailer_key: string;
+          slug: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          id?: never;
+          name?: string;
+          requires_membership?: boolean;
+          retailer_key?: string;
+          slug?: string;
+        };
+        Relationships: [];
       };
     };
     Views: {

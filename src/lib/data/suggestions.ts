@@ -1,114 +1,88 @@
 import { isMembershipActive, normalizeRetailerKey } from "@/lib/data/memberships";
-import type { Deal, Meal, Membership, Recipe } from "@/types";
+import type { Deal, DealSource, Meal, Membership, Recipe } from "@/types";
 
-interface BaseDeal {
-  item: string;
-  store: string;
+export interface RawStoredDeal {
+  id: string;
+  storeId: string;
+  storeName: string;
+  retailerKey: string;
+  itemName: string;
   price: number;
   regularPrice?: number;
   unit: string;
-  savings: string;
+  savingsLabel: string;
+  source: DealSource;
+  zipCode?: string;
+  syncedAt: string;
+  isEditable: boolean;
   requiresMembership: boolean;
   memberBenefit?: string;
 }
 
-export const mockDeals: BaseDeal[] = [
-  {
-    item: "Chicken breast",
-    store: "Costco",
-    price: 3.99,
-    regularPrice: 4.99,
-    unit: "lb",
-    savings: "Save 20%",
-    requiresMembership: true,
-    memberBenefit: "Costco club member price",
-  },
-  {
-    item: "Rice",
-    store: "Costco",
-    price: 0.95,
-    regularPrice: 1.15,
-    unit: "lb",
-    savings: "Save 17%",
-    requiresMembership: true,
-    memberBenefit: "Kirkland bulk club savings",
-  },
-  {
-    item: "Eggs",
-    store: "Sam's Club",
-    price: 2.48,
-    regularPrice: 3.18,
-    unit: "dozen",
-    savings: "Save 22%",
-    requiresMembership: true,
-    memberBenefit: "Sam's Club instant savings",
-  },
-  {
-    item: "Olive oil",
-    store: "BJ's Wholesale Club",
-    price: 8.99,
-    regularPrice: 11.49,
-    unit: "bottle",
-    savings: "Save 22%",
-    requiresMembership: true,
-    memberBenefit: "BJ's clipless club coupon",
-  },
-  {
-    item: "Milk",
-    store: "Kroger",
-    price: 3.19,
-    regularPrice: 3.79,
-    unit: "gallon",
-    savings: "Save 16%",
-    requiresMembership: true,
-    memberBenefit: "Kroger Plus digital deal",
-  },
-  {
-    item: "Spinach",
-    store: "Kroger",
-    price: 2.0,
-    regularPrice: 2.49,
-    unit: "bag",
-    savings: "Save 20%",
-    requiresMembership: false,
-  },
-  {
-    item: "Avocado",
-    store: "Walmart",
-    price: 0.88,
-    regularPrice: 1.12,
-    unit: "each",
-    savings: "Save 21%",
-    requiresMembership: true,
-    memberBenefit: "Walmart+ member rollback",
-  },
-  {
-    item: "Eggs",
-    store: "Walmart",
-    price: 2.98,
-    unit: "dozen",
-    savings: "Save 12%",
-    requiresMembership: false,
-  },
-  {
-    item: "Bananas",
-    store: "Target",
-    price: 1.19,
-    regularPrice: 1.39,
-    unit: "bunch",
-    savings: "Save 14%",
-    requiresMembership: true,
-    memberBenefit: "Target Circle member offer",
-  },
-  {
-    item: "Bread",
-    store: "Target",
-    price: 2.49,
-    unit: "loaf",
-    savings: "Save 11%",
-    requiresMembership: false,
-  },
-];
+export function enrichDealsForHousehold(
+  storedDeals: RawStoredDeal[],
+  shoppingItems: Array<{ name: string; store?: string }>,
+  memberships: Array<Pick<Membership, "storeName" | "expirationDate">>,
+): Deal[] {
+  const activeMembershipMap = new Map<string, string>();
+  for (const membership of memberships) {
+    if (!isMembershipActive(membership)) continue;
+    const key = normalizeRetailerKey(membership.storeName);
+    if (key && !activeMembershipMap.has(key)) {
+      activeMembershipMap.set(key, membership.storeName);
+    }
+  }
+
+  const enriched: Deal[] = storedDeals.map((deal) => {
+    const matchedMembershipStore = activeMembershipMap.get(deal.retailerKey);
+    const membershipUnlocked = Boolean(deal.requiresMembership && matchedMembershipStore);
+
+    const matchesShoppingList =
+      shoppingItems.length > 0 &&
+      shoppingItems.some((item) => {
+        const storeMatches =
+          !item.store || normalizeRetailerKey(item.store) === deal.retailerKey;
+        const nameMatches =
+          item.name.toLowerCase().includes(deal.itemName.toLowerCase()) ||
+          deal.itemName.toLowerCase().includes(item.name.toLowerCase());
+        return storeMatches && nameMatches;
+      });
+
+    return {
+      id: deal.id,
+      storeId: deal.storeId,
+      item: deal.itemName,
+      store: deal.storeName,
+      price: deal.price,
+      regularPrice: deal.regularPrice,
+      unit: deal.unit,
+      savings: deal.savingsLabel,
+      source: deal.source,
+      zipCode: deal.zipCode,
+      syncedAt: deal.syncedAt,
+      isEditable: deal.isEditable,
+      requiresMembership: deal.requiresMembership,
+      membershipUnlocked,
+      matchedMembershipStore: membershipUnlocked ? matchedMembershipStore : undefined,
+      memberBenefit: deal.memberBenefit,
+      matchesShoppingList,
+    };
+  });
+
+  // Sort: shopping-list matches & unlocked club deals first, then newest synced.
+  return enriched.sort((a, b) => {
+    const score = (deal: Deal) => {
+      let s = 0;
+      if (deal.matchesShoppingList) s += 4;
+      if (deal.membershipUnlocked) s += 2;
+      if (!deal.requiresMembership) s += 1;
+      return s;
+    };
+    const diff = score(b) - score(a);
+    if (diff !== 0) return diff;
+    return b.syncedAt.localeCompare(a.syncedAt);
+  });
+}
 
 export const defaultMealPlan: Meal[] = [
   { day: "Monday", dinner: "Lemon chicken & rice bowls", description: "Bright lemon, fluffy rice, and a side of greens." },
@@ -205,55 +179,6 @@ export const mockRecipes: Recipe[] = [
     ],
   },
 ];
-
-export function matchDealsForItems(
-  items: Array<{ name: string; store?: string }>,
-  memberships: Array<Pick<Membership, "storeName" | "expirationDate">> = [],
-): Deal[] {
-  const activeMembershipMap = new Map<string, string>();
-  for (const membership of memberships) {
-    if (!isMembershipActive(membership)) continue;
-    const key = normalizeRetailerKey(membership.storeName);
-    if (key && !activeMembershipMap.has(key)) {
-      activeMembershipMap.set(key, membership.storeName);
-    }
-  }
-
-  const filtered =
-    items.length === 0
-      ? mockDeals
-      : mockDeals.filter((deal) =>
-          items.some((item) => {
-            const storeMatches =
-              !item.store ||
-              normalizeRetailerKey(item.store) === normalizeRetailerKey(deal.store);
-            const nameMatches =
-              item.name.toLowerCase().includes(deal.item.toLowerCase()) ||
-              deal.item.toLowerCase().includes(item.name.toLowerCase());
-            return storeMatches && nameMatches;
-          }),
-        );
-
-  const enriched: Deal[] = filtered.map((deal) => {
-    const matchedMembershipStore = activeMembershipMap.get(normalizeRetailerKey(deal.store));
-    const membershipUnlocked = Boolean(deal.requiresMembership && matchedMembershipStore);
-    return {
-      ...deal,
-      membershipUnlocked,
-      matchedMembershipStore: membershipUnlocked ? matchedMembershipStore : undefined,
-    };
-  });
-
-  // Sort unlocked club deals first, then regular deals, then locked member-only deals.
-  return enriched.sort((a, b) => {
-    const rank = (deal: Deal) => {
-      if (deal.membershipUnlocked) return 0;
-      if (!deal.requiresMembership) return 1;
-      return 2;
-    };
-    return rank(a) - rank(b);
-  });
-}
 
 export function generateMealPlan(preferences = ""): Meal[] {
   return preferences.toLowerCase().includes("vegetarian") ? vegetarianMealPlan : defaultMealPlan;

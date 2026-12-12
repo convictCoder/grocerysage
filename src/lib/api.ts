@@ -1,4 +1,5 @@
 import type {
+  CreateDealInput,
   CreateMembershipInput,
   CreateShoppingItemInput,
   DealsResponse,
@@ -6,6 +7,7 @@ import type {
   Membership,
   Recipe,
   ShoppingItem,
+  SyncDealsResponse,
   UpdateMembershipInput,
   UpdateShoppingItemInput,
 } from "@/types";
@@ -43,6 +45,15 @@ export const api = {
   removeShoppingItem: (id: string) =>
     request<{ message: string }>(`/api/shopping-list/${id}`, { method: "DELETE" }),
   deals: () => request<DealsResponse>("/api/deals"),
+  addDeal: (input: CreateDealInput) =>
+    request<{ id: string }>("/api/deals", { method: "POST", body: JSON.stringify(input) }),
+  removeDeal: (id: string) =>
+    request<{ message: string }>(`/api/deals/${id}`, { method: "DELETE" }),
+  syncKrogerDeals: (zipCode: string) =>
+    request<SyncDealsResponse>("/api/deals/sync", {
+      method: "POST",
+      body: JSON.stringify({ zipCode }),
+    }),
   mealPlan: (preferences?: string) =>
     request<Meal[]>("/api/meal-plan", {
       method: "POST",
