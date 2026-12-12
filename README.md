@@ -1,56 +1,79 @@
 # GrocerySage
 
-GrocerySage is a TypeScript full-stack grocery planning app. The Next.js app lives in `frontend/`; the Express API and MongoDB models live in `backend/`. There is no authentication yet, so data is shared by this local app instance. Keep it private until user accounts and access controls are implemented.
+GrocerySage is a full-stack TypeScript grocery planning app built with Next.js App Router, Tailwind CSS, and Supabase (PostgreSQL, Auth, Row-Level Security, and Realtime).
 
 ## Features
 
-- Save Walmart, Target, Kroger, Costco, and other store memberships.
-- Build a MongoDB-backed shopping list with item suggestions, quantities, and stores.
-- Match list items against illustrative mock deals.
-- Generate a starter weekly dinner plan and view matching mock recipes.
+- **Accounts & Households:** Email/password authentication via Supabase Auth. New signups automatically provision a profile, personal household, and starter shopping list.
+- **Row-Level Security:** Every table is protected by Postgres RLS policies scoped to household membership.
+- **Store Memberships:** Save and manage Walmart, Target, Kroger, Costco, and other store membership cards per household.
+- **Live Shopping Lists:** Add, check off, and remove grocery items with quantities, preferred stores, and live updates via Supabase Realtime.
+- **Deals, Meal Plans & Recipes:** Match sample deals to unchecked shopping list items and explore weekly meal plans and recipes (ready to swap for live providers in `src/lib/data/suggestions.ts`).
+
+## Architecture
+
+- **Frontend & API:** Single Next.js 15 App Router application at the repo root (`src/app/`).
+- **Database & Auth:** Supabase PostgreSQL with `@supabase/ssr` cookie-based sessions (`src/lib/supabase/`).
+- **Data Access Layer:** Provider queries are encapsulated in `src/lib/repositories/` so domain logic stays decoupled from Supabase SDK details.
+- **Schema Migrations:** Version-controlled SQL migrations live in `supabase/migrations/`.
+
+### Core Schema
+
+- `public.profiles`
+- `public.households`
+- `public.household_members`
+- `public.memberships`
+- `public.shopping_lists`
+- `public.shopping_list_items`
 
 ## Requirements
 
 - Node.js 20 or newer and npm.
-- A MongoDB Atlas cluster (the free tier is sufficient).
+- A Supabase project with the SQL migrations in `supabase/migrations/` applied.
 
 ## Setup
 
-1. In `backend/`, copy `.env.example` to `.env` and set `MONGODB_URI` to your Atlas connection string. In Atlas, allow the development machine's IP and create a database user with access to the GrocerySage database.
-2. From the project root, install dependencies:
+1. Copy `.env.example` to `.env.local` and set your Supabase credentials:
+
+   ```sh
+   cp .env.example .env.local
+   ```
+
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+   ```
+
+2. Install dependencies:
 
    ```sh
    npm install
    ```
 
-3. Start both services:
+3. Start the development server:
 
    ```sh
    npm run dev
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000). The API listens on [http://localhost:4000](http://localhost:4000).
+4. Open [http://localhost:3000](http://localhost:3000).
 
-The frontend defaults to `http://localhost:4000` for its API URL. To change it, set `NEXT_PUBLIC_API_URL` using `frontend/.env.example`. The backend uses `CLIENT_ORIGIN` to configure CORS.
+## API Routes
 
-## API
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| GET, POST | `/api/memberships` | Required | List or add household memberships |
+| DELETE | `/api/memberships/[id]` | Required | Remove a membership |
+| GET, POST | `/api/shopping-list` | Required | List or add shopping list items |
+| PATCH, DELETE | `/api/shopping-list/[id]` | Required | Update or remove a shopping item |
+| GET | `/api/deals` | Required | Match sample deals to unchecked list items |
+| POST | `/api/meal-plan` | Public | Generate a starter weekly meal plan |
+| GET | `/api/recipes` | Public | List starter recipes or filter by meal names |
+| GET | `/api/health` | Public | Check API availability |
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET, POST | `/api/memberships` | List memberships and save a membership |
-| GET, POST | `/api/shopping-list` | List items and add a shopping item |
-| PATCH, DELETE | `/api/shopping-list/:id` | Update or remove a shopping item |
-| GET | `/api/deals` | Return sample deals matched to unchecked list items |
-| POST | `/api/meal-plan` | Generate the sample weekly meal plan |
-| GET | `/api/recipes` | Return recipes that pair with the sample meal plan |
-| GET | `/api/health` | Check API availability |
-
-Deals, meal plans, and recipes are intentionally mock data. Replace the focused datasets in `backend/src/data/suggestions.ts` with provider integrations as needed.
-
-## Build
+## Build & Lint
 
 ```sh
+npm run lint
 npm run build
 ```
-
-No authentication or per-user data isolation is included. Add authentication and authorization before deploying this app for multiple users.
