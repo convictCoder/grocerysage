@@ -1,3 +1,9 @@
+export type MembershipCategory =
+  | "warehouse_club"
+  | "grocery_loyalty"
+  | "delivery_plan"
+  | "other";
+
 export interface HouseholdSummary {
   id: number;
   name: string;
@@ -9,6 +15,8 @@ export interface Membership {
   id: string;
   householdId: string;
   storeName: string;
+  category: MembershipCategory;
+  tier?: string;
   memberName: string;
   membershipNumber: string;
   expirationDate?: string;
@@ -18,8 +26,20 @@ export interface Membership {
 
 export interface CreateMembershipInput {
   storeName: string;
+  category: MembershipCategory;
+  tier?: string;
   memberName: string;
   membershipNumber: string;
+  expirationDate?: string;
+  notes?: string;
+}
+
+export interface UpdateMembershipInput {
+  storeName?: string;
+  category?: MembershipCategory;
+  tier?: string;
+  memberName?: string;
+  membershipNumber?: string;
   expirationDate?: string;
   notes?: string;
 }
@@ -49,8 +69,25 @@ export interface Deal {
   item: string;
   store: string;
   price: number;
+  regularPrice?: number;
   unit: string;
   savings: string;
+  requiresMembership: boolean;
+  membershipUnlocked: boolean;
+  matchedMembershipStore?: string;
+  memberBenefit?: string;
+}
+
+export interface DealsResponse {
+  deals: Deal[];
+  activeMemberships: Array<{
+    id: string;
+    storeName: string;
+    category: MembershipCategory;
+    tier?: string;
+  }>;
+  unlockedCount: number;
+  lockedClubCount: number;
 }
 
 export interface Meal {

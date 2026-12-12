@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedContext } from "@/lib/auth/context";
+import { getStorePreset, isValidMembershipCategory } from "@/lib/data/memberships";
 import { createMembership, listMemberships } from "@/lib/repositories/memberships";
 
 export async function GET() {
@@ -20,12 +21,14 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const { storeName, memberName, membershipNumber, expirationDate, notes } = body ?? {};
+  const { storeName, category, tier, memberName, membershipNumber, expirationDate, notes } = body ?? {};
 
   if (
     typeof storeName !== "string" || !storeName.trim() || storeName.trim().length > 80 ||
     typeof memberName !== "string" || !memberName.trim() || memberName.trim().length > 100 ||
     typeof membershipNumber !== "string" || !membershipNumber.trim() || membershipNumber.trim().length > 100 ||
+    (category !== undefined && !isValidMembershipCategory(category)) ||
+    (tier !== undefined && (typeof tier !== "string" || tier.trim().length > 80)) ||
     (expirationDate !== undefined && typeof expirationDate !== "string") ||
     (notes !== undefined && (typeof notes !== "string" || notes.length > 500))
   ) {
@@ -42,6 +45,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const resolvedCategory =
+    category ?? getStorePreset(storeName)?.defaultCategory ?? "warehouse_club";
+
   try {
     const membership = await createMembership(
       auth.context.supabase,
@@ -49,6 +55,8 @@ export async function POST(request: Request) {
       auth.context.user.id,
       {
         storeName,
+        category: resolvedCategory,
+        tier,
         memberName,
         membershipNumber,
         expirationDate,

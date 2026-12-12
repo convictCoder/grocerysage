@@ -1,11 +1,12 @@
 import type {
   CreateMembershipInput,
   CreateShoppingItemInput,
-  Deal,
+  DealsResponse,
   Meal,
   Membership,
   Recipe,
   ShoppingItem,
+  UpdateMembershipInput,
   UpdateShoppingItemInput,
 } from "@/types";
 
@@ -30,6 +31,8 @@ export const api = {
   memberships: () => request<Membership[]>("/api/memberships"),
   addMembership: (input: CreateMembershipInput) =>
     request<Membership>("/api/memberships", { method: "POST", body: JSON.stringify(input) }),
+  updateMembership: (id: string, input: UpdateMembershipInput) =>
+    request<Membership>(`/api/memberships/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   removeMembership: (id: string) =>
     request<{ message: string }>(`/api/memberships/${id}`, { method: "DELETE" }),
   shoppingList: () => request<ShoppingItem[]>("/api/shopping-list"),
@@ -39,7 +42,7 @@ export const api = {
     request<ShoppingItem>(`/api/shopping-list/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
   removeShoppingItem: (id: string) =>
     request<{ message: string }>(`/api/shopping-list/${id}`, { method: "DELETE" }),
-  deals: () => request<Deal[]>("/api/deals"),
+  deals: () => request<DealsResponse>("/api/deals"),
   mealPlan: (preferences?: string) =>
     request<Meal[]>("/api/meal-plan", {
       method: "POST",

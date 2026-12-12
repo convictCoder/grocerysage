@@ -1,12 +1,24 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, Tables } from "@/types/database";
-import type { CreateMembershipInput, Membership } from "@/types";
+import type { Database, Tables, TablesUpdate } from "@/types/database";
+import { isValidMembershipCategory } from "@/lib/data/memberships";
+import type {
+  CreateMembershipInput,
+  Membership,
+  MembershipCategory,
+  UpdateMembershipInput,
+} from "@/types";
 
 function toMembership(row: Tables<"memberships">): Membership {
+  const category: MembershipCategory = isValidMembershipCategory(row.category)
+    ? row.category
+    : "other";
+
   return {
     id: String(row.id),
     householdId: String(row.household_id),
     storeName: row.store_name,
+    category,
+    tier: row.tier,
     memberName: row.member_name,
     membershipNumber: row.membership_number,
     expirationDate: row.expiration_date ?? "",
@@ -46,6 +58,8 @@ export async function createMembership(
       household_id: householdId,
       created_by: userId,
       store_name: input.storeName.trim(),
+      category: input.category,
+      tier: (input.tier ?? "").trim(),
       member_name: input.memberName.trim(),
       membership_number: input.membershipNumber.trim(),
       expiration_date: expirationDate,
@@ -59,6 +73,36 @@ export async function createMembership(
   }
 
   return toMembership(data);
+}
+
+export async function updateMembership(
+  supabase: SupabaseClient<Database>,
+  id: number,
+  input: UpdateMembershipInput,
+): Promise<Membership | null> {
+  const update: TablesUpdate<"memberships"> = {};
+  if (input.storeName !== undefined) update.store_name = input.storeName.trim();
+  if (input.category !== undefined) update.category = input.category;
+  if (input.tier !== undefined) update.tier = input.tier.trim();
+  if (input.memberName !== undefined) update.member_name = input.memberName.trim();
+  if (input.membershipNumber !== undefined) update.membership_number = input.membershipNumber.trim();
+  if (input.expirationDate !== undefined) {
+    update.expiration_date = input.expirationDate.trim() || null;
+  }
+  if (input.notes !== undefined) update.notes = input.notes.trim();
+
+  const { data, error } = await supabase
+    .from("memberships")
+    .update(update)
+    .eq("id", id)
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to update membership: ${error.message}`);
+  }
+
+  return data ? toMembership(data) : null;
 }
 
 export async function deleteMembership(

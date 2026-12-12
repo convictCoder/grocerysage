@@ -70,6 +70,7 @@ export type Database = {
       };
       memberships: {
         Row: {
+          category: string;
           created_at: string;
           created_by: string | null;
           expiration_date: string | null;
@@ -79,9 +80,11 @@ export type Database = {
           membership_number: string;
           notes: string;
           store_name: string;
+          tier: string;
           updated_at: string;
         };
         Insert: {
+          category?: string;
           created_at?: string;
           created_by?: string | null;
           expiration_date?: string | null;
@@ -91,9 +94,11 @@ export type Database = {
           membership_number: string;
           notes?: string;
           store_name: string;
+          tier?: string;
           updated_at?: string;
         };
         Update: {
+          category?: string;
           created_at?: string;
           created_by?: string | null;
           expiration_date?: string | null;
@@ -103,6 +108,7 @@ export type Database = {
           membership_number?: string;
           notes?: string;
           store_name?: string;
+          tier?: string;
           updated_at?: string;
         };
         Relationships: [
